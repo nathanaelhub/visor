@@ -91,6 +91,10 @@ issue → `type/desc` branch → failing-test commit → fix commit → PR (temp
   - The log is hash-chained ("Log verified"), and reads are recorded.
   - A daily Vercel Cron purge after 365 days (`CRON_SECRET`).
   - IT sign-off is still needed before real students use it.
+- **Spec 10, daily key check** (#89):
+  - A second Vercel Cron (08:10 UTC) calls `/api/cron/check-key`, which looks up a model with the shared key (no tokens) and records the result in `key_check` (30 days kept, never the key).
+  - While it fails, Ask Visor and the transcript reader say "Ask Visor is unavailable right now. Everything else works." and charge nobody; signed-in admins see a red banner with the date and reason.
+  - A request re-checks at most once a minute, so a replaced key recovers without waiting for the cron. To check by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://visor-showcase.vercel.app/api/cron/check-key`.
 - **MTSU** (#62): the sixth school, with 3,471 courses and 1,198 proposals. Test transcripts were updated to ECON 2100/2200 (#63).
 - **User-case report** refreshed (#58 and this PR): 35 cases with the status of every finding.
 - **Test accounts** in the Clerk dev instance: `visor-{admin,advisor,student}+clerk_test@example.com`, code 424242. Delete them when no longer needed.

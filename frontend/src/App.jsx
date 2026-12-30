@@ -1,3 +1,4 @@
+import { adminBanner } from './keyHealth.js'
 import { useEffect, useMemo, useState } from 'react'
 import { api, cleanName, initials } from './lib.js'
 import { Icon, Logo } from './ui.jsx'
@@ -222,6 +223,11 @@ export default function App() {
         </div>
       </header>
 
+      {adminBanner(chat.config, account) && (
+        <div className="wrap" style={{ paddingTop: 12, paddingBottom: 0 }}>
+          <div className="notice err" role="alert"><Icon name="alert" size={18} /><span>{adminBanner(chat.config, account)}</span></div>
+        </div>
+      )}
       <main>{body}</main>
 
       <nav className="botnav" aria-label="Main">

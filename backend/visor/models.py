@@ -235,3 +235,13 @@ class LogAccess(db.Model):
     reader_id = db.Column(db.ForeignKey("app_user.id"), nullable=False)
     read_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_now)
     reader = db.relationship("AppUser")
+
+
+class KeyCheck(db.Model):
+    """One check of the shared Ask Visor key (spec 10, US-10.1). Never holds the key itself."""
+    id = db.Column(db.Integer, primary_key=True)
+    checked_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_now, index=True)
+    ok = db.Column(db.Boolean, nullable=False)
+    error_code = db.Column(db.String(40))   # invalid_key, rate_limited, api_down, ...
+    message = db.Column(db.String(300))     # Visor's wording, with anything key-shaped removed
+    source = db.Column(db.String(10), nullable=False)  # cron / request

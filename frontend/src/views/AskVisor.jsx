@@ -1,3 +1,4 @@
+import { UNAVAILABLE, calmError, keyDown } from '../keyHealth.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, cleanName, gradName, hrs, keyStore } from '../lib.js'
 import Markdown from '../Markdown.jsx'
@@ -19,12 +20,14 @@ export function useChat(student) {
   const [msgs, setMsgs] = useState([])
   const [pending, setPending] = useState(false)
   const [conversationId, setConversationId] = useState(null) // saved chats, signed in only (spec 09)
+  const [unavailable, setUnavailable] = useState(false) // the site's key is failing (spec 10)
   const studentId = student?.id
 
   useEffect(() => {
     api('/api/chat/config').then((c) => {
       setConfig(c)
       if (c.shared_key) setStatus('on')
+      if (keyDown(c)) setUnavailable(true)
       if (!keyStore.model()) setModel(c.default_model)
     }).catch(() => setConfig({ shared_key: false, models: [], default_model: 'opus' }))
   }, [])
@@ -70,6 +73,7 @@ export function useChat(student) {
       if (r.conversation_id) setConversationId(r.conversation_id)
       setMsgs([...next, { role: 'bot', ...r }])
     } catch (e) {
+      if (calmError(e)) { setUnavailable(true); setMsgs(next.slice(0, -1)); return }
       if (e.code === 'invalid_key' || e.code === 'no_key') { setStatus('invalid'); setStatusMsg(e.message) }
       const kind = e.code === 'rate_limited' ? 'rate' : e.code === 'visitor_limit' || e.code === 'site_limit' ? 'limit'
         : e.status === 503 ? 'down' : 'error'
@@ -85,7 +89,7 @@ export function useChat(student) {
 
   const modelLabel = config?.models.find((m) => m.key === model)?.label ?? model
   return { config, key, model, setModel, status, statusMsg, msgs, pending, connect, disconnect, send, retry,
-    newChat: () => { setMsgs([]); setConversationId(null) }, modelLabel, shared: !!config?.shared_key,
+    newChat: () => { setMsgs([]); setConversationId(null) }, modelLabel, shared: !!config?.shared_key, unavailable,
     conversationId,
     load: async (id) => { // reopen a saved conversation and keep going in it (spec 09)
       const c = await api(`/api/chats/${id}`)
@@ -96,6 +100,20 @@ export function useChat(student) {
 
 export default function AskVisor({ chat, student, role, mode, onClose, onOpenPlan, onUseRecord, account }) {
   const connected = chat.status === 'on' || chat.shared
+  if (chat.shared && chat.unavailable) {
+    const notice = <div className="notice warn" role="status"><Icon name="alert" size={18} /><span>{UNAVAILABLE}</span></div>
+    return mode === 'drawer' ? (
+      <aside className="chat chat-drawer" aria-label="Ask Visor">
+        <div className="stack" style={{ overflowY: 'auto', padding: 20, gap: 16 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <h2 className="serif" style={{ fontSize: 22 }}>Ask Visor</h2>
+            <button type="button" className="icon" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
+          </div>
+          {notice}
+        </div>
+      </aside>
+    ) : <div className="connect">{notice}<CanDo /></div>
+  }
   if (mode === 'drawer') {
     return (
       <aside className="chat chat-drawer" aria-label="Ask Visor">
@@ -430,7 +448,7 @@ function AttachTranscript({ onUse, onClose }) {
           )}
         </>
       )}
-      {t.error && <div className="notice err" role="alert"><Icon name="alert" />{t.error}</div>}
+      {t.error && <div className={`notice ${t.error === UNAVAILABLE ? 'warn' : 'err'}`} role="alert"><Icon name="alert" />{t.error}</div>}
       <LiveRead t={t} />
       <TranscriptReview t={t} onUse={onUse} />
     </section>

@@ -1,3 +1,4 @@
+import { UNAVAILABLE } from '../keyHealth.js'
 import { cleanName } from '../lib.js'
 import { Icon, Spinner } from '../ui.jsx'
 import { LiveRead, TranscriptReview, useTranscriptRead } from './TranscriptRead.jsx'
@@ -56,7 +57,7 @@ export default function Transcript({ onUse, onCancel }) {
         </section>
       )}
 
-      {error && <div className="notice err" role="alert"><Icon name="alert" />{error}</div>}
+      {error && <div className={`notice ${error === UNAVAILABLE ? 'warn' : 'err'}`} role="alert"><Icon name="alert" />{error}</div>}
 
       <LiveRead t={t} />
 

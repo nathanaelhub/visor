@@ -1,3 +1,4 @@
+import { calmError, keyDown, UNAVAILABLE } from '../keyHealth.js'
 import { useEffect, useState } from 'react'
 import { api, cleanName, keyStore, termName } from '../lib.js'
 import { streamRead, toStudent } from '../transcript.js'
@@ -23,7 +24,7 @@ export function useTranscriptRead() {
 
   useEffect(() => {
     api('/api/transcript/demos').then(setDemos).catch(() => setError('Could not reach the Visor API.'))
-    api('/api/chat/config').then((c) => setShared(c.shared_key)).catch(() => setShared(false))
+    api('/api/chat/config').then((c) => { setShared(c.shared_key); if (keyDown(c)) setError(UNAVAILABLE) }).catch(() => setShared(false))
     api('/api/transcript/config').then((c) => setUploadsOpen(c.uploads_open)).catch(() => setUploadsOpen(false))
     api('/api/programs').then(setPrograms).catch(() => setPrograms([]))
   }, [])
@@ -39,7 +40,7 @@ export function useTranscriptRead() {
       setTransfer(r.record.transfer)
       setProgramId(r.record.program_id)
     } catch (e) {
-      setError(e.code === 'no_key' ? 'Reading a transcript uses Claude. Connect a key on the Ask Visor tab first.' : e.message)
+      setError(calmError(e) || (e.code === 'no_key' ? 'Reading a transcript uses Claude. Connect a key on the Ask Visor tab first.' : e.message))
     } finally { setBusy('') }
   }
 
