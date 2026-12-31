@@ -1,7 +1,8 @@
 # Visor: Advisor edits and plan approval (design, v0.1)
 
-Status: **draft for approval** (issue #8, finding F1 from the user-case report, case A2). Builds on
-spec 05. No code until this is approved.
+Status: **approved and built** in #39 (2026-11-10; issue #8, finding F1 from the user-case report, case A2). Builds on
+spec 05. This file was approved in #38 but only landed on main on 2026-12-31. Later change: spec 08 (US-8.3) replaced
+the write token with signed-in advisors, who save and approve for their own advisees.
 
 ## Why
 
