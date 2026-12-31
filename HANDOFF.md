@@ -1,6 +1,6 @@
 # Handoff: Visor showcase
 
-Updated: 2026-11-13
+Updated: 2026-12-31
 
 ## What this is
 
@@ -91,41 +91,48 @@ issue → `type/desc` branch → failing-test commit → fix commit → PR (temp
   - The log is hash-chained ("Log verified"), and reads are recorded.
   - A daily Vercel Cron purge after 365 days (`CRON_SECRET`).
   - IT sign-off is still needed before real students use it.
-- **Spec 10, daily key check** (#89):
-  - A second Vercel Cron (08:10 UTC) calls `/api/cron/check-key`, which looks up a model with the shared key (no tokens) and records the result in `key_check` (30 days kept, never the key).
-  - While it fails, Ask Visor and the transcript reader say "Ask Visor is unavailable right now. Everything else works." and charge nobody; signed-in admins see a red banner with the date and reason.
-  - A request re-checks at most once a minute, so a replaced key recovers without waiting for the cron. To check by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://visor-showcase.vercel.app/api/cron/check-key`.
-- **Spec 10, registrar review queue** (#91): a **Review** tab for registrars and admins lists the ~4,100 proposals 50 to a page, with filters (school, source, kind, confidence, text) and two sorts.
-  - Confirm and Reject decide one row (`PUT /api/equivalencies/<id>`); **Reject selected** takes up to 50 rows at once with an optional note (`POST /api/equivalencies/bulk-reject`, all or nothing, 409 if a row was already decided). There is no bulk confirm.
-  - Reading the queue is open (`GET /api/equivalencies/queue`), so the signed-out demo shows it read-only.
-  - Rows whose course already has a confirmed answer say so and offer only Reject.
 - **MTSU** (#62): the sixth school, with 3,471 courses and 1,198 proposals. Test transcripts were updated to ECON 2100/2200 (#63).
 - **User-case report** refreshed (#58 and this PR): 35 cases with the status of every finding.
 - **Test accounts** in the Clerk dev instance: `visor-{admin,advisor,student}+clerk_test@example.com`, code 424242. Delete them when no longer needed.
 
+## Finished 2026-11-14 to 12-31
+
+- **IT brief** (#86): two pages for Brett Hanson in `docs/it-review/` (HTML and PDF, rebuilt with `build_pdf.sh`). The Neon region is now filled in (#93): AWS us-east-1, next to the Vercel functions in iad1.
+- **Spec 10** (#88), daily key check and registrar review queue:
+  - **Daily key check** (#89, PR #90):
+    - A second Vercel Cron (08:10 UTC) calls `/api/cron/check-key`, which looks up a model with the shared key (no tokens) and records the result in `key_check` (30 days kept, never the key).
+    - While it fails, Ask Visor and the transcript reader say "Ask Visor is unavailable right now. Everything else works." and charge nobody; signed-in admins see a red banner with the date and reason.
+    - A request re-checks at most once a minute, so a replaced key recovers without waiting for the cron. To check by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://visor-showcase.vercel.app/api/cron/check-key`. `CRON_SECRET` is a sensitive variable, so `vercel env pull` gives an empty value; a real chat refused for a bad key also records the failure at once.
+  - **Registrar review queue** (#91, PR #92): a **Review** tab for registrars and admins lists the ~4,100 proposals 50 to a page, with filters (school, source, kind, confidence, text) and two sorts.
+    - Confirm and Reject decide one row (`PUT /api/equivalencies/<id>`); **Reject selected** takes up to 50 rows at once with an optional note (`POST /api/equivalencies/bulk-reject`, all or nothing, 409 if a row was already decided). There is no bulk confirm.
+    - Reading the queue is open (`GET /api/equivalencies/queue`), so the signed-out demo shows it read-only.
+    - Rows whose course already has a confirmed answer say so and offer only Reject.
+- **Spec 06 file** (#38): approved in November and built in #39, but the spec PR was never merged; it landed on 2026-12-31.
+
 ## In progress / unfinished
 
-- No open issues.
-- **The Ask Visor key failed on about 2026-12-05 and is still down** (the daily check confirmed it live on 2026-12-30). Replace `VISOR_ANTHROPIC_API_KEY` in Vercel production, ideally in its own Console workspace with a spend cap.
-- Clerk is a development instance. A production instance needs a custom domain; Lipscomb Microsoft sign-in needs an IT app registration.
-- Low findings F6 and F10–F13 are fixed (PRs #66, #69, #71, #73). Still open: N-F3, optional (most proposals are "elective" because Visor holds only five majors' Lipscomb courses).
-- Round-3 testing (13–16 Nov, in the user-case report) found R3-F1 to R3-F9; all fixed (PRs #76, #79, #81, #83). The main one: the planner now places free-elective hours, so graduation dates include them. Nathanael's own checklist results are still to be added to the report.
-- Test sign-in accounts (Clerk dev instance, fake): `visor-{admin,advisor,student}+clerk_test@example.com`. Delete them when round-3 testing ends.
+- No open issues or PRs.
+- **Ask Visor is down: the shared key failed on about 2026-12-05.** The daily check confirmed it live on 2026-12-31 (`key_ok: false`). Visitors see the calm notice; admins see the banner. Nathanael is to create a key in a "Visor" Console workspace with a spend cap; then pipe it into `vercel env add VISOR_ANTHROPIC_API_KEY production`, redeploy, check `/api/chat/verify` and one live question, and confirm `key_ok: true`. Then revoke the unscoped `sk-ant-usr-…` key pasted in a chat on 2026-12-28.
+- Clerk is a development instance. A production instance needs a custom domain; Lipscomb Microsoft sign-in needs an IT app registration. Both wait on IT.
+- Still open from testing: N-F3, optional (most proposals are "elective" because Visor holds only five majors' Lipscomb courses). Nathanael's own checklist results are still to be added to the user-case report.
+- Test sign-in accounts (Clerk dev instance, fake): `visor-{admin,advisor,student}+clerk_test@example.com`, code 424242. Delete them in the Clerk dashboard when testing ends.
+- Open design question: keep or remove the gold accent line on the Transfer result (`.result-map .to` in `frontend/src/theme.css`).
 
 ## Next steps
 
-1. Get the department or advising office to confirm the judgment calls in `data/catalog/2026-27/notes.md` (the four new majors).
-2. Replace the Ask Visor key before about 2026-12-05.
-   - IT review: a two-page brief for Brett Hanson is in `docs/it-review/` (HTML and PDF, rebuilt with `build_pdf.sh`). Send it, then record his answers here.
-3. Optional: read more Lipscomb course prefixes, then rerun `flask propose-equivalencies --school <slug>` (it replaces only that school's rows).
-4. Optional: the next schools on Ms. Hood's list (Harding, Tennessee State, MTSU …) with `tools/scrape_external/scrape.py`.
+1. **Replace the Ask Visor key** (above).
+2. **Send the IT brief** (`docs/it-review/Visor-IT-Brief.pdf`) to Brett Hanson, then record his answers here. Real students wait on his sign-off.
+3. Get the department or advising office to confirm the 35 judgment calls at the end of `data/catalog/2026-27/notes.md` (the four new majors).
+4. A registrar works through the Review queue (about 4,135 proposals). Nothing is decided for them.
+5. Optional: read more Lipscomb course prefixes, then rerun `flask propose-equivalencies --school <slug>` (it replaces only that school's rows).
+6. Optional: the next schools on Ms. Hood's list (Harding, Tennessee State, Belmont …) with `tools/scrape_external/scrape.py`.
 
 ## Run and test
 
 ```bash
 # backend (venv at backend/.venv)
 cd backend
-.venv/bin/ruff check . && .venv/bin/python -m pytest -q          # 258 tests
+.venv/bin/ruff check . && .venv/bin/python -m pytest -q          # 314 tests
 DATABASE_URL=sqlite:///visor-demo.db VISOR_DATA_DIR=../data/catalog/2026-27 \
   VISOR_EQUIV_DATA_DIR=../data/demo .venv/bin/flask --app wsgi seed
 .venv/bin/flask --app wsgi run --debug --port 5050                # macOS: 5000 is AirPlay
@@ -160,15 +167,17 @@ cd backend && flask --app wsgi transcript-eval ../data/test-transcripts         
 
 - **Vercel project** `visor-showcase` (team "nathanaelhub's projects", Hobby plan). Environment
   variables, names only:
-  - production: `VISOR_ANTHROPIC_API_KEY`, `VISOR_CHAT_SALT`, `VISOR_WRITE_TOKEN`
+  - production: `VISOR_ANTHROPIC_API_KEY`, `VISOR_CHAT_SALT`, `VISOR_WRITE_TOKEN`, `VISOR_ADMIN_EMAILS`,
+    `VISOR_ALLOWED_ORIGINS`, `CRON_SECRET` (sensitive)
   - preview: `VISOR_WRITE_TOKEN`
+  - from the Clerk integration (production and preview): `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
   - from the Neon integration: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `POSTGRES_*`, `PG*`,
-    `NEON_*`
+    `NEON_*`, `VITE_NEON_AUTH_URL`
   - optional, not set (defaults apply): `VISOR_CHAT_PER_HOUR`, `VISOR_CHAT_PER_DAY`,
-    `VISOR_CHAT_DAILY_UNITS`, `VISOR_ALLOWED_ORIGINS`
+    `VISOR_CHAT_DAILY_UNITS`
 - **Local link:** `.vercel/project.json` (git-ignored). Re-create it on a new machine with
   `vercel link --project visor-showcase`.
-- **Neon database** `visor-showcase-db`, created through the Vercel Marketplace.
+- **Neon database** `visor-showcase-db`, created through the Vercel Marketplace, in AWS us-east-1.
 - **Anthropic keys on the old Mac:** two valid keys, …YQAA (LiveCoach portal, PT Assist) and …AAAA
   (claude-api-test). The keys in `~/.zshrc` and in the Commentary and hume-voice-demo projects are
   revoked.

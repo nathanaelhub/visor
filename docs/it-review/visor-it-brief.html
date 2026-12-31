@@ -53,7 +53,7 @@ for the IT review that has to happen before any real student record goes into it
 <div class="meta">
   <span><b>For</b> Brett Hanson, IT</span>
   <span><b>From</b> Nathanael Johnson</span>
-  <span><b>Date</b> 25 November 2026</span>
+  <span><b>Date</b> 31 December 2026</span>
   <span><b>Site</b> visor-showcase.vercel.app</span>
   <span><b>Code</b> github.com/nathanaelhub/visor (public)</span>
 </div>
@@ -65,7 +65,7 @@ transcripts and saved advising chats), and on what conditions. The questions for
 <table>
   <tr><th style="width:24%">Part</th><th>Service</th><th style="width:26%">Source</th></tr>
   <tr><td>Web app and API</td><td>Vercel (project <code>visor-showcase</code>), functions in <b>iad1</b> (Washington, D.C.). A React site, and a Flask API as one Python function.</td><td class="src"><code>vercel.json</code>, Vercel project settings</td></tr>
-  <tr><td>Database</td><td>Neon Postgres, through the Vercel Marketplace. The connection string is held only in Vercel environment variables.</td><td class="src"><code>HANDOFF.md</code>, CLAUDE.md rule 5</td></tr>
+  <tr><td>Database</td><td>Neon Postgres, through the Vercel Marketplace, in AWS <b>us-east-1</b> (northern Virginia), next to the functions. The connection string is held only in Vercel environment variables.</td><td class="src"><code>HANDOFF.md</code>, CLAUDE.md rule 5</td></tr>
   <tr><td>Sign-in</td><td>Clerk, through the Vercel Marketplace. It is currently a <b>development</b> instance (email code, Google, Microsoft).</td><td class="src">spec 08</td></tr>
   <tr><td>AI</td><td>Anthropic's Claude API: Sonnet 5.5 by default, with Opus 5.5 and Haiku 5.5 to choose from. One server-side key serves the whole site.</td><td class="src"><code>backend/visor/chat.py</code></td></tr>
 </table>
@@ -134,8 +134,7 @@ record. That is the point at which this review is needed. <span class="tag">Wait
     zero data retention? Should the key belong to a Lipscomb-owned account rather than mine?</li>
   <li><b>Sign-in.</b> Should Visor use Lipscomb Microsoft sign-in, which would need an app registration from IT, or a production Clerk
     instance on a Lipscomb domain? Should <code>lipscomb.edu</code> addresses be the only ones allowed?</li>
-  <li><b>Hosting and location.</b> Are Vercel and Neon acceptable as processors? Which Neon region is required? <i>(To confirm: the
-    current Neon region.)</i></li>
+  <li><b>Hosting and location.</b> Are Vercel and Neon acceptable as processors? Which region is required? Today both run in the eastern US (Vercel iad1, Neon AWS us-east-1).</li>
   <li><b>Retention.</b> Is one year right for saved chats? Who should hold the admin role, and who reviews the read log?</li>
   <li><b>Ownership.</b> Who owns, runs and pays for it after the showcase (accounts, keys, the domain)?</li>
 </ol>
