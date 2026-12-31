@@ -23,7 +23,7 @@ from pathlib import Path
 import anthropic
 from flask import Blueprint, Response, jsonify, request, send_file, stream_with_context
 
-from . import chat_limits
+from . import chat_limits, health
 from .audit_api import catalog_and_programs, course_code, current_term, find_school
 from .accounts import STAFF, staff_guard
 from .chat import _api_error, _client, _key_from_request, _shared_key
@@ -242,6 +242,8 @@ def _stream(client, params: dict, source: str):
             yield json.dumps({"type": "done", "result": result} if status == 200
                              else {"type": "error", "status": status, **result}) + "\n"
         except anthropic.APIError as e:
+            if _shared_key():
+                health.note(e)
             resp, status = _api_error(e)
             yield json.dumps({"type": "error", "status": status, **resp.get_json()}) + "\n"
     return Response(stream_with_context(gen()), mimetype="application/x-ndjson",
@@ -302,6 +304,8 @@ def read_transcript():
     key = _key_from_request()
     if not key:
         return _err("no_key", "Connect an API key first.", 401)
+    if _shared_key() and (unavailable := health.gate()) is not None:
+        return unavailable
     if _shared_key() and (limited := chat_limits.charge("transcript", UNITS)) is not None:
         return jsonify(limited), 429
 
@@ -311,6 +315,8 @@ def read_transcript():
     try:
         response = _client(key).beta.messages.create(**params)
     except anthropic.APIError as e:
+        if _shared_key():
+            health.note(e)
         return _api_error(e)
     result, status = _finish(response, source)
     return jsonify(result), status

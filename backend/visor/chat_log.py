@@ -11,13 +11,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify
 
 from .accounts import advisee_keys, current_user
-from .auth import write_guard
+from .auth import cron_guard
 from .models import ChatMessage, Conversation, LogAccess, db
 
 bp = Blueprint("chat_log", __name__, url_prefix="/api")
@@ -151,10 +150,8 @@ def all_chats():
 @bp.route("/cron/purge-chats", methods=["GET", "POST"])
 def purge():
     """Vercel Cron calls this daily with ``Authorization: Bearer $CRON_SECRET``."""
-    secret = os.environ.get("CRON_SECRET")
-    by_cron = bool(secret) and request.headers.get("Authorization") == f"Bearer {secret}"
-    if not by_cron and (not os.environ.get("VISOR_WRITE_TOKEN") or write_guard() is not None):
-        return jsonify({"error": "forbidden"}), 403
+    if (denied := cron_guard()) is not None:
+        return denied
     cutoff = _now() - timedelta(days=RETENTION_DAYS)
     old = [c.id for c in Conversation.query.filter(Conversation.last_at < cutoff)]
     if old:

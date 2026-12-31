@@ -87,6 +87,8 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(accounts_bp)
     from .chat_log import bp as chat_log_bp
     app.register_blueprint(chat_log_bp)
+    from .health import bp as health_bp
+    app.register_blueprint(health_bp)
 
     with app.app_context():
         db.create_all()

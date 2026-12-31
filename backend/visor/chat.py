@@ -20,7 +20,7 @@ import os
 import anthropic
 from flask import Blueprint, current_app, jsonify, request
 
-from . import chat_limits, chat_log
+from . import chat_limits, chat_log, health
 from .audit_api import AuditError, compute_audit, course_code, course_info, translate_transfer, catalog_and_programs
 from .rules.grades import meets
 from .rules.terms import parse_term
@@ -252,7 +252,8 @@ def _run_tool(name: str, args: dict, student: dict | None) -> tuple[dict, str, s
 
 @bp.get("/config")
 def config():
-    return jsonify({"shared_key": bool(_shared_key()), "default_model": _default_model(),
+    key = health.status() if _shared_key() else {"key_ok": None, "failing_since": None, "key_error": None}
+    return jsonify({"shared_key": bool(_shared_key()), "default_model": _default_model(), **key,
                     "models": [{"key": k, "id": m["id"], "label": m["label"], "blurb": m["blurb"],
                                 "units": chat_limits.UNITS[k]} for k, m in MODELS.items()]})
 
@@ -299,6 +300,8 @@ def chat():
     if not history or history[-1]["role"] != "user":
         return jsonify({"error": "bad_request", "message": "The last message must be the user's."}), 400
     messages: list = [{"role": m["role"], "content": m["text"]} for m in history]
+    if _shared_key() and (unavailable := health.gate()) is not None:
+        return unavailable
     if _shared_key() and (limited := chat_limits.charge(model_key)) is not None:
         return jsonify(limited), 429
     conv, denied = chat_log.open_conversation(body.get("conversation_id"), body.get("student"), model_key)
@@ -350,6 +353,8 @@ def chat():
         else:
             response = None
     except anthropic.APIError as e:
+        if _shared_key():
+            health.note(e)
         return _api_error(e)
 
     answer = "" if response is None else "".join(b.text for b in response.content if b.type == "text").strip()

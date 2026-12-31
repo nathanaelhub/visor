@@ -42,3 +42,13 @@ def require_write_token(view):
             return denied
         return view(*args, **kwargs)
     return wrapper
+
+
+def cron_guard():
+    """Vercel Cron sends ``Authorization: Bearer $CRON_SECRET``; scripts may use the write token instead."""
+    secret = os.environ.get("CRON_SECRET")
+    if secret and hmac.compare_digest(request.headers.get("Authorization", "").encode(), f"Bearer {secret}".encode()):
+        return None
+    if os.environ.get(TOKEN_ENV) and write_guard() is None:
+        return None
+    return jsonify({"error": "forbidden"}), 403
