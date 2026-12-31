@@ -134,9 +134,18 @@ use it as a free general-purpose chatbot.
 7. **Given** the counters, **then** they live in one database table (`chat_usage`: window, visitor
    hash, units) and hold no message text, so US-5.5 criterion 5 ("nothing stored") still holds for
    conversations. Rows older than two days are deleted on write.
+8. **Given** `VISOR_ANTHROPIC_WORKSPACE_ID` is set (needed when the shared key is account-wide rather
+   than scoped to one workspace, which Anthropic refuses without an `anthropic-workspace-id`
+   header), **then** every call made with the shared key sends it as that header: chat, the
+   transcript reader, the key check and the `propose` / transcript-eval scripts. A visitor's own key
+   never gets it, and without the setting no header is sent. (Added 2026-12-31, #95.)
+   [`test_shared_key_names_the_workspace`, `test_no_workspace_header_unless_set`,
+   `test_a_visitors_own_key_never_gets_the_workspace`, `test_the_scripts_name_the_workspace_too`]
 
 Outside the app: the key is a **dedicated** Anthropic key in its own Console workspace with a
-monthly spend limit, so a bug in these limits can never cost more than that cap.
+monthly spend limit, so a bug in these limits can never cost more than that cap. An account-wide key
+also works if `VISOR_ANTHROPIC_WORKSPACE_ID` names the workspace it should bill to; that workspace
+then needs the spend limit.
 
 ### US-5.7 Student / advisor: start from a transcript instead of a demo student
 
