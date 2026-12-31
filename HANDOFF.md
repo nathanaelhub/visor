@@ -95,6 +95,10 @@ issue → `type/desc` branch → failing-test commit → fix commit → PR (temp
   - A second Vercel Cron (08:10 UTC) calls `/api/cron/check-key`, which looks up a model with the shared key (no tokens) and records the result in `key_check` (30 days kept, never the key).
   - While it fails, Ask Visor and the transcript reader say "Ask Visor is unavailable right now. Everything else works." and charge nobody; signed-in admins see a red banner with the date and reason.
   - A request re-checks at most once a minute, so a replaced key recovers without waiting for the cron. To check by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://visor-showcase.vercel.app/api/cron/check-key`.
+- **Spec 10, registrar review queue** (#91): a **Review** tab for registrars and admins lists the ~4,100 proposals 50 to a page, with filters (school, source, kind, confidence, text) and two sorts.
+  - Confirm and Reject decide one row (`PUT /api/equivalencies/<id>`); **Reject selected** takes up to 50 rows at once with an optional note (`POST /api/equivalencies/bulk-reject`, all or nothing, 409 if a row was already decided). There is no bulk confirm.
+  - Reading the queue is open (`GET /api/equivalencies/queue`), so the signed-out demo shows it read-only.
+  - Rows whose course already has a confirmed answer say so and offer only Reject.
 - **MTSU** (#62): the sixth school, with 3,471 courses and 1,198 proposals. Test transcripts were updated to ECON 2100/2200 (#63).
 - **User-case report** refreshed (#58 and this PR): 35 cases with the status of every finding.
 - **Test accounts** in the Clerk dev instance: `visor-{admin,advisor,student}+clerk_test@example.com`, code 424242. Delete them when no longer needed.
@@ -102,7 +106,7 @@ issue → `type/desc` branch → failing-test commit → fix commit → PR (temp
 ## In progress / unfinished
 
 - No open issues.
-- **The Ask Visor key expires around 2026-12-05.** Replace `VISOR_ANTHROPIC_API_KEY` in Vercel production, ideally in its own Console workspace with a spend cap.
+- **The Ask Visor key failed on about 2026-12-05 and is still down** (the daily check confirmed it live on 2026-12-30). Replace `VISOR_ANTHROPIC_API_KEY` in Vercel production, ideally in its own Console workspace with a spend cap.
 - Clerk is a development instance. A production instance needs a custom domain; Lipscomb Microsoft sign-in needs an IT app registration.
 - Low findings F6 and F10–F13 are fixed (PRs #66, #69, #71, #73). Still open: N-F3, optional (most proposals are "elective" because Visor holds only five majors' Lipscomb courses).
 - Round-3 testing (13–16 Nov, in the user-case report) found R3-F1 to R3-F9; all fixed (PRs #76, #79, #81, #83). The main one: the planner now places free-elective hours, so graduation dates include them. Nathanael's own checklist results are still to be added to the report.

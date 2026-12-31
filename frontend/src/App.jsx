@@ -6,6 +6,7 @@ import Landing from './views/Landing.jsx'
 import MyPlan from './views/MyPlan.jsx'
 import Students from './views/Students.jsx'
 import Transfer from './views/Transfer.jsx'
+import Review from './views/Review.jsx'
 import AskVisor, { useChat } from './views/AskVisor.jsx'
 import Transcript from './views/Transcript.jsx'
 import { isEmpty, lockedMessage } from './planEdits.js'
@@ -15,10 +16,11 @@ import { AccountButton, Admin, AuthBridge, Conversations } from './views/Account
 
 // Only the tabs each role needs (design brief): schedule and prerequisite checks live inside My Plan.
 const tabStorage = () => { try { return window.sessionStorage } catch { return null } }
-const ROLE_TABS = { student: ['myplan', 'ask'], advisor: ['students', 'transfer', 'ask'], registrar: ['transfer', 'ask'] }
+const ROLE_TABS = { student: ['myplan', 'ask'], advisor: ['students', 'transfer', 'ask'], registrar: ['review', 'transfer', 'ask'] }
 const TAB = {
   myplan: { label: 'My Plan', icon: 'plan' },
   students: { label: 'Students', icon: 'users' },
+  review: { label: 'Review', icon: 'queue' },
   transfer: { label: 'Transfer', icon: 'swap' },
   ask: { label: 'Ask Visor', icon: 'chat' },
 }
@@ -167,6 +169,8 @@ export default function App() {
     body = s
       ? <MyPlan student={contextStudent ?? s} mode="advisor" edit={editFor(s)} onBack={() => setOpened(null)} onAsk={() => setDrawer(true)} />
       : <Students onOpen={setOpened} />
+  } else if (tab === 'review') {
+    body = <Review account={account} />
   } else if (tab === 'transfer') {
     body = <Transfer account={account} />
   } else {
