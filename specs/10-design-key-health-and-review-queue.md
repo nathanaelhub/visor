@@ -1,6 +1,6 @@
 # Visor: Daily key check and the registrar review queue (design, v0.1)
 
-Status: **draft for approval**. Builds on the Ask Visor relay (spec 05), login and roles (spec 08) and
+Status: **approved 2026-12-28**; amended in the US-10.2 PR (queue reads are open, `confirmed_as`). Builds on the Ask Visor relay (spec 05), login and roles (spec 08) and
 Claude-proposed equivalencies (spec 07).
 
 ## Why
@@ -55,8 +55,13 @@ Claude-proposed equivalencies (spec 07).
    [`test_bulk_reject_records_the_registrar`, `test_bulk_reject_is_all_or_nothing`, `test_bulk_reject_caps_at_50`]
 5. **Given** any request, **then** there is no way to confirm more than one row at a time.
    [`test_there_is_no_bulk_confirm`]
-6. **Given** a student, an advisor or a signed-out visitor, **then** the queue routes answer `401`/`403`. The signed-out
-   demo shows the page read-only, with its buttons turned off. [`test_queue_is_registrar_only`]
+6. **Given** a student, an advisor or a signed-out visitor, **then** bulk reject (and the existing single-row decide)
+   answers `401`/`403`. Reading the queue stays open, like `GET /api/equivalencies`, which already serves the same rows:
+   that is what lets the signed-out demo show the page read-only, with its buttons turned off.
+   [`test_queue_is_registrar_only`]
+7. **Given** a proposal for a course that already has a confirmed answer, **then** the row says so (`confirmed_as`) and
+   offers only Reject: a duplicate of the answer on file is labelled as a duplicate.
+   [`test_queue_says_when_a_course_already_has_a_confirmed_answer`, frontend test]
 
 ## Design
 
@@ -75,7 +80,7 @@ deleted by the check itself. The table is created at startup by `db.create_all()
 |---|---|---|
 | `GET/POST /api/cron/check-key` | Check the shared key and record the result | Vercel Cron (`CRON_SECRET`) or the write token |
 | `GET /api/chat/config` | Adds `key_ok` (true, false, or null when never checked) and `failing_since` | anyone |
-| `GET /api/equivalencies/queue` | `?school_id&source&kind&min_confidence&q&sort=confidence\|code&page` → `{rows, total, page, pages}` | registrar, admin |
+| `GET /api/equivalencies/queue` | `?school_id&source&kind&min_confidence&q&sort=confidence\|code&page` → `{rows, total, page, pages, per_page, waiting, decided}`; each row adds the external course's `description` and `confirmed_as` | anyone (read-only, like `GET /api/equivalencies`) |
 | `POST /api/equivalencies/bulk-reject` | `{ids: [≤50], note}` → the updated rows | registrar, admin |
 
 A second entry in `vercel.json` runs the check daily, a few minutes after the chat purge.

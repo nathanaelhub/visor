@@ -284,6 +284,99 @@ def update_equivalency(equiv_id: int):
     return jsonify(equivalency_json(q, embed_external=True))
 
 
+# --- Review queue (spec 10, US-10.2) -------------------------------------------------------------
+# Confirming stays one row at a time through PUT /api/equivalencies/<id>: there is no bulk confirm, so a
+# person looks at every match that will count toward a degree (CLAUDE.md rule 2).
+
+PAGE = 50
+QUEUE_SORTS = ("confidence", "code")
+
+
+def _in_queue():
+    """Proposed rows that carry an answer: placeholders ("a professor is looking") are left out."""
+    return Equivalency.query.join(ExternalCourse).filter(
+        Equivalency.status == "proposed",
+        ~((Equivalency.kind == "direct") & Equivalency.course_id.is_(None)))
+
+
+@bp.get("/equivalencies/queue")
+def review_queue():
+    """Open to read, like GET /api/equivalencies: the signed-out demo shows the page read-only."""
+    a = request.args
+    query = _in_queue()
+    if (school_id := a.get("school_id", type=int)):
+        query = query.filter(ExternalCourse.school_id == school_id)
+    if (source := a.get("source")):
+        query = query.filter(Equivalency.source == source)
+    if (kind := a.get("kind")):
+        if kind not in EQUIV_KINDS:
+            return _err(f"kind must be one of {', '.join(EQUIV_KINDS)}")
+        query = query.filter(Equivalency.kind == kind)
+    if (low := a.get("min_confidence", type=float)) is not None:
+        query = query.filter(Equivalency.confidence >= low)
+    if (text := (a.get("q") or "").strip()):
+        like = f"%{text}%"
+        code = ExternalCourse.subject + " " + ExternalCourse.number
+        query = query.filter(or_(ExternalCourse.title.ilike(like), code.ilike(like)))
+    sort = a.get("sort") or "confidence"
+    if sort not in QUEUE_SORTS:
+        return _err(f"sort must be one of {', '.join(QUEUE_SORTS)}")
+    by_code = (ExternalCourse.school_id, ExternalCourse.subject, ExternalCourse.number, Equivalency.id)
+    order = by_code if sort == "code" else (Equivalency.confidence.desc().nulls_last(), *by_code)
+    total = query.count()
+    pages = max(1, -(-total // PAGE))
+    page = min(max(1, a.get("page", default=1, type=int)), pages)
+    rows = query.order_by(*order).offset((page - 1) * PAGE).limit(PAGE).all()
+
+    # A course can already have a confirmed answer; its other proposals can then only be rejected.
+    on_file = {c.external_course_id: c for c in Equivalency.query.filter(
+        Equivalency.status == "confirmed", Equivalency.external_course_id.in_({q.external_course_id for q in rows}))}
+
+    def row(q):
+        out = equivalency_json(q, embed_external=True)
+        out["external_course"]["description"] = q.external_course.description
+        c = on_file.get(q.external_course_id)
+        out["confirmed_as"] = None if c is None else (c.course.code if c.course else c.kind)
+        return out
+
+    decided = Equivalency.query.filter(Equivalency.source == "ai_proposed",
+                                       Equivalency.status.in_(("confirmed", "rejected"))).count()
+    return jsonify({"rows": [row(q) for q in rows], "total": total, "page": page, "pages": pages,
+                    "per_page": PAGE, "waiting": _in_queue().count(), "decided": decided})
+
+
+@bp.post("/equivalencies/bulk-reject")
+@require_role("registrar")
+def bulk_reject():
+    """Reject up to 50 proposals at once: every row changes, or none do."""
+    body = request.get_json(silent=True) or {}
+    if body.get("status", "rejected") != "rejected":
+        return _err("bulk decisions can only reject; confirm one row at a time")
+    ids = body.get("ids")
+    if (not isinstance(ids, list) or not ids or len(ids) > PAGE
+            or any(not isinstance(i, int) or isinstance(i, bool) for i in ids)):
+        return _err(f"ids must be a list of 1 to {PAGE} equivalency ids")
+    ids = list(dict.fromkeys(ids))
+    found = {q.id: q for q in Equivalency.query.filter(Equivalency.id.in_(ids))}
+    if (missing := [i for i in ids if i not in found]):
+        return jsonify({"error": "unknown equivalency", "ids": missing}), 404
+    gone = [i for i in ids if found[i].status != "proposed" or _is_placeholder(found[i])]
+    if gone:
+        return jsonify({"error": "no longer waiting for a decision; reload the queue", "ids": gone}), 409
+    u = current_user()
+    who = u.name if u is not None else str(body.get("decided_by") or "").strip()
+    note = str(body.get("note") or "").strip()
+    for i in ids:
+        q = found[i]
+        if (error := _apply(q, {"status": "rejected", "decided_by": who})) is not None:
+            db.session.rollback()
+            return error
+        if note:
+            q.notes = f"{q.notes}\nRejected: {note}".strip()
+    db.session.commit()
+    return jsonify({"rows": [equivalency_json(found[i], embed_external=True) for i in ids]})
+
+
 @bp.post("/equivalencies/<int:equiv_id>/flag")
 @require_role("advisor", "registrar")
 def flag(equiv_id: int):

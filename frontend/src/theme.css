@@ -43,6 +43,7 @@ h1, h2, h3 { margin: 0; }
 .btn { border: 0; background: var(--btn); color: var(--btnI); }
 .btn:hover { background: var(--btnH); }
 .btn:disabled { background: var(--dis); color: var(--disI); cursor: not-allowed; }
+.btn2:disabled { color: var(--disI); border-color: var(--ln); background: var(--sf); cursor: not-allowed; }
 .btn2 { border: 1px solid var(--ln); background: var(--sf); color: var(--ink); padding: 0 16px; }
 .btn2:hover { background: var(--sf2); border-color: var(--ink3); }
 .icon { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink2);
@@ -330,3 +331,22 @@ select.field { padding-right: 32px; }
 .rolesel select { width: auto; }
 @media (max-width: 480px) { .topbar-in .brand-name { display: none; } .topbar-in { gap: 4px; padding: 0 6px 0 8px; } .account { gap: 4px !important; } }
 @media (max-width: 400px) { .topbar-in > .avatar { display: none; } .rolesel select { padding-left: 8px; padding-right: 22px; } } /* staff roles: decorative initials only; the student picker is inside a label and stays */
+/* Registrar review queue (spec 10, US-10.2) */
+.rq-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.rq-filter .field { width: 100%; }
+.rq-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 16px; }
+.rq-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.rq-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 8px 20px; align-items: start;
+  padding: 16px; border-top: 1px solid var(--ln); }
+.rq-row.pick { grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+.rq-row:first-child { border-top: 0; }
+.rq-row[aria-selected] { background: var(--sf3); }
+.rq-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rq-check { margin-top: 4px; width: 18px; height: 18px; }
+.rq-desc { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rq-act { flex-direction: row !important; gap: 8px !important; }
+@media (max-width: 860px) {
+  .rq-row { grid-template-columns: minmax(0, 1fr); }
+  .rq-row.pick { grid-template-columns: auto minmax(0, 1fr); }
+  .rq-row.pick > .rq-to, .rq-row.pick > .rq-act { grid-column: 2; }
+}

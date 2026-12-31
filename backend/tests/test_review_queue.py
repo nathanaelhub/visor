@@ -40,7 +40,7 @@ def test_queue_skips_placeholders_and_decided_rows(client):  # noqa: F811
     assert [r["id"] for r in body["rows"]] == [ids[0]]
     row = body["rows"][0]
     assert row["external_course"]["description"] == "About topic 0." and row["notes"].startswith("Proposed by Claude")
-    assert row["course"] is not None and row["confidence"] == 0.5
+    assert row["course"] is not None and row["confidence"] == 0.5 and row["confirmed_as"] is None
     every = client.get(f"{Q}?page=1").get_json()
     assert placeholder.id not in {r["id"] for r in every["rows"]}
     assert all(r["status"] == "proposed" for r in every["rows"])
@@ -125,3 +125,14 @@ def test_queue_is_registrar_only(client):  # noqa: F811
     assert client.post(BULK, headers=as_("user_admin"), json={"ids": ids}).status_code == 200
     # Reading the queue is open, like GET /api/equivalencies: the signed-out demo shows it read-only.
     assert client.get(f"{Q}?q=zzq").status_code == 200
+
+
+def test_queue_says_when_a_course_already_has_a_confirmed_answer(client):  # noqa: F811
+    ids = _claude_rows(1)
+    q = db.session.get(Equivalency, ids[0])
+    other = Course.query.filter(Course.id != q.course_id).first()
+    db.session.add(Equivalency(external_course_id=q.external_course_id, course_id=other.id, kind="direct",
+                               status="confirmed", source="registrar", decided_by="Ms. Registrar", notes=""))
+    db.session.commit()
+    row = client.get(f"{Q}?q=ZZQ").get_json()["rows"][0]
+    assert row["id"] == ids[0] and row["confirmed_as"] == other.code
