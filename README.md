@@ -48,7 +48,8 @@ npm install && npm run dev                       # http://localhost:5173
 ```
 
 Ask Visor is optional: paste a key on the Ask Visor tab, or `export VISOR_ANTHROPIC_API_KEY=sk-ant-…`
-before `flask run` to use one shared key.
+before `flask run` to use one shared key. If that key isn't scoped to a workspace, also set
+`VISOR_ANTHROPIC_WORKSPACE_ID=wrkspc_…` to the workspace it should use.
 
 On macOS, port 5000 is often taken by AirPlay: run `flask --app wsgi run --debug --port 5050` and start the
 frontend with `VITE_API_URL=http://localhost:5050 npm run dev`.

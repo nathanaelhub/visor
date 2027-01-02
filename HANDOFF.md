@@ -112,7 +112,7 @@ issue → `type/desc` branch → failing-test commit → fix commit → PR (temp
 ## In progress / unfinished
 
 - No open issues or PRs.
-- **Ask Visor is down: the shared key failed on about 2026-12-05.** The daily check confirmed it live on 2026-12-31 (`key_ok: false`). Visitors see the calm notice; admins see the banner. Nathanael is to create a key in a "Visor" Console workspace with a spend cap; then pipe it into `vercel env add VISOR_ANTHROPIC_API_KEY production`, redeploy, check `/api/chat/verify` and one live question, and confirm `key_ok: true`. Then revoke the unscoped `sk-ant-usr-…` key pasted in a chat on 2026-12-28.
+- **Ask Visor key (2026-12-31):** the old shared key failed on about 2026-12-05. Its replacement is an account-wide key, not scoped to one workspace, so production also sets `VISOR_ANTHROPIC_WORKSPACE_ID` (#95; the value lives in Vercel only), and every call names that workspace. Open: set a monthly spend limit on that workspace in the Anthropic Console. Better still, swap in a key scoped to a dedicated "Visor" workspace and delete the workspace setting; an account-wide key can reach every workspace in its organization.
 - Clerk is a development instance. A production instance needs a custom domain; Lipscomb Microsoft sign-in needs an IT app registration. Both wait on IT.
 - Still open from testing: N-F3, optional (most proposals are "elective" because Visor holds only five majors' Lipscomb courses). Nathanael's own checklist results are still to be added to the user-case report.
 - Test sign-in accounts (Clerk dev instance, fake): `visor-{admin,advisor,student}+clerk_test@example.com`, code 424242. Delete them in the Clerk dashboard when testing ends.
@@ -120,7 +120,7 @@ issue → `type/desc` branch → failing-test commit → fix commit → PR (temp
 
 ## Next steps
 
-1. **Replace the Ask Visor key** (above).
+1. **Put a monthly spend limit on the Ask Visor workspace** in the Anthropic Console, or swap in a workspace-scoped key (above).
 2. **Send the IT brief** (`docs/it-review/Visor-IT-Brief.pdf`) to Brett Hanson, then record his answers here. Real students wait on his sign-off.
 3. Get the department or advising office to confirm the 35 judgment calls at the end of `data/catalog/2026-27/notes.md` (the four new majors).
 4. A registrar works through the Review queue (about 4,135 proposals). Nothing is decided for them.
@@ -132,7 +132,7 @@ issue → `type/desc` branch → failing-test commit → fix commit → PR (temp
 ```bash
 # backend (venv at backend/.venv)
 cd backend
-.venv/bin/ruff check . && .venv/bin/python -m pytest -q          # 314 tests
+.venv/bin/ruff check . && .venv/bin/python -m pytest -q          # 319 tests
 DATABASE_URL=sqlite:///visor-demo.db VISOR_DATA_DIR=../data/catalog/2026-27 \
   VISOR_EQUIV_DATA_DIR=../data/demo .venv/bin/flask --app wsgi seed
 .venv/bin/flask --app wsgi run --debug --port 5050                # macOS: 5000 is AirPlay
@@ -167,7 +167,7 @@ cd backend && flask --app wsgi transcript-eval ../data/test-transcripts         
 
 - **Vercel project** `visor-showcase` (team "nathanaelhub's projects", Hobby plan). Environment
   variables, names only:
-  - production: `VISOR_ANTHROPIC_API_KEY`, `VISOR_CHAT_SALT`, `VISOR_WRITE_TOKEN`, `VISOR_ADMIN_EMAILS`,
+  - production: `VISOR_ANTHROPIC_API_KEY`, `VISOR_ANTHROPIC_WORKSPACE_ID`, `VISOR_CHAT_SALT`, `VISOR_WRITE_TOKEN`, `VISOR_ADMIN_EMAILS`,
     `VISOR_ALLOWED_ORIGINS`, `CRON_SECRET` (sensitive)
   - preview: `VISOR_WRITE_TOKEN`
   - from the Clerk integration (production and preview): `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`

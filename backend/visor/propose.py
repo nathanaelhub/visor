@@ -189,4 +189,5 @@ def client_from_env():
     key = os.environ.get("VISOR_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise SystemExit("Set VISOR_ANTHROPIC_API_KEY (or ANTHROPIC_API_KEY) to run this.")
-    return anthropic.Anthropic(api_key=key, max_retries=2, timeout=120)
+    from .chat import workspace_headers
+    return anthropic.Anthropic(api_key=key, max_retries=2, timeout=120, default_headers=workspace_headers(key))

@@ -119,6 +119,14 @@ def _shared_key() -> str | None:
     return os.environ.get("VISOR_ANTHROPIC_API_KEY") or None
 
 
+def workspace_headers(key: str | None) -> dict[str, str]:
+    """An account-wide key must name a workspace on every call, or Anthropic refuses it (US-5.6
+    item 8). Only the deployment's own key gets ``VISOR_ANTHROPIC_WORKSPACE_ID``; any other key
+    goes out as it came."""
+    ws = (os.environ.get("VISOR_ANTHROPIC_WORKSPACE_ID") or "").strip()
+    return {"anthropic-workspace-id": ws} if ws and key and key == _shared_key() else {}
+
+
 def _default_model() -> str:
     return SHARED_DEFAULT_MODEL if _shared_key() else DEFAULT_MODEL
 
@@ -139,7 +147,7 @@ def _client(key: str):
     factory = current_app.config.get("ANTHROPIC_CLIENT_FACTORY")
     if factory:
         return factory(key)
-    return anthropic.Anthropic(api_key=key, max_retries=1, timeout=90)
+    return anthropic.Anthropic(api_key=key, max_retries=1, timeout=90, default_headers=workspace_headers(key))
 
 
 def _api_error(e: Exception):
